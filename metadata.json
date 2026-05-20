@@ -1,0 +1,6 @@
+{
+  "name": "FriendsCalc",
+  "description": "Hostel bill splitter and expense tracker for friends",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

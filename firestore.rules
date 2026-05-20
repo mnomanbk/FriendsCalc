@@ -1,0 +1,98 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ---- GLOBALS ----
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() { return true; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+
+    // ---- USERS ----
+    function isValidUserCreate(data) {
+      return data.keys().hasAll(['fullName', 'username', 'createdAt'])
+        && data.keys().size() >= 3 && data.keys().size() <= 6
+        && data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 100
+        && data.username is string && data.username.size() > 0 && data.username.size() <= 50
+        && data.createdAt is number;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() 
+        && isValidId(userId)
+        && isValidUserCreate(incoming());
+      
+      allow update: if isSignedIn() 
+        && isValidId(userId)
+        && incoming().diff(existing()).affectedKeys().hasAny(['fullName', 'profilePicUrl', 'recoveryPhoneOrQuestion'])
+        && !incoming().diff(existing()).affectedKeys().hasAny(['username', 'createdAt'])
+        && (incoming().fullName is string ? (incoming().fullName.size() > 0 && incoming().fullName.size() <= 100) : true)
+        && incoming().createdAt == existing().createdAt
+        && incoming().username == existing().username;
+        // username is immutable
+    }
+
+    // ---- FRIENDSHIPS ----
+    function isValidFriendshipCreate(data) {
+      return data.keys().hasAll(['uids', 'status', 'actionUserId', 'createdAt'])
+        && data.uids is list && data.uids.size() == 2
+        && data.uids[0] is string && data.uids[1] is string
+        && data.status is string && data.status.matches('^(pending|accepted|declined)$')
+        && data.actionUserId is string
+        && data.uids.size() > 0
+        && data.createdAt is number;
+    }
+
+    match /friendships/{friendshipId} {
+      allow read: if isSignedIn() 
+        && isValidId(friendshipId);
+      
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() 
+        && isValidId(friendshipId)
+        && isValidFriendshipCreate(incoming());
+
+      allow update: if isSignedIn()
+        && isValidId(friendshipId)
+        && incoming().uids == existing().uids
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'actionUserId', 'updatedAt'])
+        && incoming().status in ['pending', 'accepted', 'declined'];
+
+      allow delete: if false; // Instead of delete, use declined
+    }
+
+    // ---- BILLS ----
+    function isValidBillCreate(data) {
+      return data.keys().hasAll(['description', 'totalAmount', 'payerUid', 'createdByUid', 'participantIds', 'shares', 'timestamp'])
+        && data.description is string && data.description.size() <= 200
+        && data.totalAmount is number && data.totalAmount > 0
+        && data.payerUid is string
+        && data.participantIds is list && data.participantIds.size() > 0 && data.participantIds.size() <= 50
+        && data.participantIds[0] is string
+        && data.shares is map
+        && data.timestamp is number;
+    }
+
+    match /bills/{billId} {
+      allow read: if isSignedIn() 
+        && isValidId(billId);
+
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() 
+        && isValidId(billId)
+        && isValidBillCreate(incoming());
+
+      allow update: if false; // Bills are immutable after creation. (If we allow editing, we add it here).
+      allow delete: if isSignedIn() 
+        && isValidId(billId);
+    }
+  }
+}

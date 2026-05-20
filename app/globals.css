@@ -1,0 +1,62 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme {
+  --color-primary: #F36F21;
+  --color-primary-hover: #E05C11;
+  
+  --color-positive: #00BFA5;
+  --color-positive-dark: #22d3a3;
+  
+  --color-negative: #D32F2F;
+  --color-negative-dark: #f87171;
+
+  --color-bg-light: #F4F5F7;
+  --color-surface-light: #FFFFFF;
+  --color-text-light: #121212;
+  --color-muted-light: #757575;
+  --color-border-light: #E5E7EB;
+
+  --color-bg-dark: #0f0f13;
+  --color-surface-dark: #18181f;
+  --color-surface2-dark: #22222c;
+  --color-text-dark: #f0f0f5;
+  --color-muted-dark: #888899;
+  --color-border-dark: rgba(255,255,255,0.08);
+}
+
+@layer base {
+  :root {
+    --background: var(--color-bg-light);
+    --foreground: var(--color-text-light);
+    --surface: var(--color-surface-light);
+    --surface2: #F9FAFB;
+    --muted: var(--color-muted-light);
+    --border: var(--color-border-light);
+    --border-strong: #D1D5DB;
+    --primary: var(--color-primary);
+    --positive: var(--color-positive);
+    --negative: var(--color-negative);
+  }
+
+  .dark {
+    --background: var(--color-bg-dark);
+    --foreground: var(--color-text-dark);
+    --surface: var(--color-surface-dark);
+    --surface2: var(--color-surface2-dark);
+    --muted: var(--color-muted-dark);
+    --border: var(--color-border-dark);
+    --border-strong: rgba(255,255,255,0.14);
+    --primary: var(--color-primary);
+    --positive: var(--color-positive-dark);
+    --negative: var(--color-negative-dark);
+  }
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pt-safe { padding-top: env(safe-area-inset-top); }
